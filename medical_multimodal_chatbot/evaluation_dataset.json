@@ -1,0 +1,190 @@
+{
+    "dataset_name": "Medical RAG Evaluation Dataset",
+    "source": "Medical_book.pdf",
+    "total_questions": 30,
+    "questions": [
+        {
+            "id": "Q01",
+            "category": "Anemia",
+            "question": "What are the main causes of anemia?",
+            "reference_answer": "Anemia can be caused by bleeding, decreased red blood cell production, or increased red blood cell destruction. Poor diet can contribute to vitamin-deficiency and iron-deficiency anemia, while hereditary disorders and certain diseases can increase red blood cell destruction."
+        },
+        {
+            "id": "Q02",
+            "category": "Anemia",
+            "question": "What is hemolytic anemia?",
+            "reference_answer": "Hemolytic anemia occurs when red blood cells are destroyed more rapidly than the bone marrow can replace them. It may be inherited or acquired, and infection or antibodies can cause red blood cell destruction."
+        },
+        {
+            "id": "Q03",
+            "category": "Anemia",
+            "question": "What is thalassemia?",
+            "reference_answer": "Thalassemia is an inherited form of hemolytic anemia caused by the body's inability to manufacture as much normal hemoglobin as it needs. Alpha-thalassemia involves an imbalance in alpha-chain production, while beta-thalassemia involves an imbalance in beta-chain production."
+        },
+        {
+            "id": "Q04",
+            "category": "Anemia",
+            "question": "What are the characteristics of red blood cells in thalassemia?",
+            "reference_answer": "Thalassemia is characterized by production of red blood cells that are unusually small and fragile. It is inherited in an autosomal recessive pattern.",
+            "relevant_chunks": [
+                "Medical_book.pdf_chunk_439"
+            ]
+        },
+        {
+            "id": "Q05",
+            "category": "Anemia",
+            "question": "What are some complications of hemolytic anemia?",
+            "reference_answer": "Hemolytic anemia can cause enlargement of the spleen and accelerated destruction of red blood cells. Complications mentioned in the book include pain, shock, gallstones, and other serious health problems."
+        },
+        {
+            "id": "Q06",
+            "category": "Anemia",
+            "question": "How is pernicious anemia treated according to the book?",
+            "reference_answer": "The book states that regular vitamin B12 shots alleviate symptoms and reverse complications of pernicious anemia. A lifelong regimen of B12 shots is described for controlling symptoms."
+        },
+        {
+            "id": "Q07",
+            "category": "Anemia",
+            "question": "How can nutritional anemia be prevented?",
+            "reference_answer": "The book recommends a balanced diet containing iron-rich foods, avoiding excessive alcohol, and taking a daily multivitamin. It also notes that vitamin C can stimulate iron absorption."
+        },
+        {
+            "id": "Q08",
+            "category": "Anxiety",
+            "question": "What are the physical symptoms of anxiety?",
+            "reference_answer": "Physical symptoms of anxiety include headaches, dizziness or lightheadedness, nausea or vomiting, diarrhea, tingling, pale complexion, sweating, numbness, difficulty breathing, and tightness in the chest, neck, shoulders, or hands."
+        },
+        {
+            "id": "Q09",
+            "category": "Anxiety",
+            "question": "What are the behavioral symptoms of anxiety?",
+            "reference_answer": "Behavioral symptoms include pacing, trembling, general restlessness, hyperventilation, pressured speech, hand wringing, and finger tapping."
+        },
+        {
+            "id": "Q10",
+            "category": "Anxiety",
+            "question": "What are the cognitive symptoms of anxiety?",
+            "reference_answer": "Cognitive symptoms include recurrent or obsessive thoughts, feelings of doom, fear-inducing thoughts or ideas, confusion, and inability to concentrate."
+        },
+        {
+            "id": "Q11",
+            "category": "Anxiety",
+            "question": "How is anxiety diagnosed?",
+            "reference_answer": "There is no medical laboratory test that directly diagnoses anxiety. Doctors first rule out physical diseases that can produce anxiety symptoms. Psychological and social history is important, and brief psychological assessments such as the Hamilton Anxiety Scale and Anxiety Disorders Interview Schedule may be used."
+        },
+        {
+            "id": "Q12",
+            "category": "Anxiety",
+            "question": "What treatments are described for anxiety?",
+            "reference_answer": "Treatment can include medication and psychotherapy. The book describes antidepressants, beta-blockers, cognitive-behavioral therapy, relaxation training, supportive psychotherapy, and support groups. Treatment is individualized according to the patient's symptoms and response."
+        },
+        {
+            "id": "Q13",
+            "category": "Anxiety",
+            "question": "What is cognitive-behavioral therapy for anxiety?",
+            "reference_answer": "In CBT, patients are taught to identify thoughts and situations that stimulate anxiety and to view them more realistically. The behavioral component may involve gradual exposure to anxiety-provoking objects, situations, or internal stimuli."
+        },
+        {
+            "id": "Q14",
+            "category": "Anxiety",
+            "question": "What is relaxation training used for in anxiety?",
+            "reference_answer": "Relaxation training, also called anxiety management training, includes breathing exercises and similar techniques intended to prevent hyperventilation and relieve muscle tension associated with the fight-or-flight response."
+        },
+        {
+            "id": "Q15",
+            "category": "Alzheimer's disease",
+            "question": "What are the early symptoms of Alzheimer's disease?",
+            "reference_answer": "The symptoms of Alzheimer's disease begin gradually, usually with memory lapses. As the disease progresses, memory problems can become more severe and may be accompanied by disorientation."
+        },
+        {
+            "id": "Q16",
+            "category": "Alzheimer's disease",
+            "question": "How can Alzheimer's disease affect a person's memory?",
+            "reference_answer": "A person may initially forget ordinary things such as where the car keys are. Memory loss can progress to more serious problems, including forgetting familiar activities and names of family members."
+        },
+        {
+            "id": "Q17",
+            "category": "Alzheimer's disease",
+            "question": "What other symptoms may occur as Alzheimer's disease progresses?",
+            "reference_answer": "Progressive symptoms include inability to perform routine tasks, loss of judgment, personality or behavior changes, sleep problems, confusion or evening agitation, repetition of ideas or movements, and severe problems with eating, communication, and bladder or bowel control in final stages."
+        },
+        {
+            "id": "Q18",
+            "category": "Alzheimer's disease",
+            "question": "What are some warning signs of Alzheimer's disease?",
+            "reference_answer": "Warning signs include memory loss affecting job skills, difficulty performing familiar tasks, language problems, disorientation of time and place, poor judgment, problems with abstract thinking, misplacing things, mood or behavior changes, personality changes, and loss of initiative."
+        },
+        {
+            "id": "Q19",
+            "category": "Alzheimer's disease",
+            "question": "What is known about the cause of Alzheimer's disease according to the book?",
+            "reference_answer": "The book states that the ultimate cause or causes of Alzheimer's disease were still unknown. It discusses genetic and non-genetic factors and identifies age as the most significant risk factor."
+        },
+        {
+            "id": "Q20",
+            "category": "Alzheimer's disease",
+            "question": "What are some risk factors associated with Alzheimer's disease?",
+            "reference_answer": "Age is identified as the most significant risk factor. The book also discusses possible associations with strokes, blood cholesterol levels, genetic factors, and some early-life and socioeconomic factors."
+        },
+        {
+            "id": "Q21",
+            "category": "Ultrasound",
+            "question": "What is A-mode ultrasound used for?",
+            "reference_answer": "A-mode is a simple type of ultrasound in which a single transducer scans a line through the body and echoes are plotted according to depth. It can be used to measure distances within the body and the size of internal organs."
+        },
+        {
+            "id": "Q22",
+            "category": "Ultrasound",
+            "question": "What is B-mode ultrasound?",
+            "reference_answer": "B-mode ultrasound uses a linear array of transducers to scan a plane through the body and produce a two-dimensional image on a screen."
+        },
+        {
+            "id": "Q23",
+            "category": "Ultrasound",
+            "question": "What is M-mode ultrasound used for?",
+            "reference_answer": "M-mode stands for motion. It uses a rapid sequence of B-mode scans to show and measure movement. The book describes its particular use in studying heart motion."
+        },
+        {
+            "id": "Q24",
+            "category": "Ultrasound",
+            "question": "What does Doppler ultrasound measure?",
+            "reference_answer": "Doppler ultrasonography measures the velocity of moving material such as blood in arteries and veins. It is often combined with B-mode scanning to produce images of blood vessels while measuring blood flow."
+        },
+        {
+            "id": "Q25",
+            "category": "Ultrasound",
+            "question": "How should a patient prepare for an abdominal ultrasound?",
+            "reference_answer": "The book states that fasting for at least eight hours may be required so that the stomach is empty and the intestines and bowels are relatively inactive. In some cases, a full bladder can help improve the image."
+        },
+        {
+            "id": "Q26",
+            "category": "Allergy",
+            "question": "What is an allergy?",
+            "reference_answer": "An allergy is a reaction of the immune system to a normally harmless substance. The substance that triggers the reaction is called an allergen."
+        },
+        {
+            "id": "Q27",
+            "category": "Allergy",
+            "question": "What are common allergens?",
+            "reference_answer": "Common inhaled allergens include pollen, dust, and insect parts from house mites. Common food allergens include nuts, fish, and milk."
+        },
+        {
+            "id": "Q28",
+            "category": "Allergy",
+            "question": "What role does IgE play in an allergic reaction?",
+            "reference_answer": "During an allergic response, lymphocytes produce IgE antibodies. IgE molecules attach to mast cells, and when an allergen is encountered, the mast cells release chemicals such as histamine that contribute to allergic symptoms."
+        },
+        {
+            "id": "Q29",
+            "category": "Allergy",
+            "question": "What types of allergy tests are described in the book?",
+            "reference_answer": "The book describes skin testing, allergen-specific IgE testing using blood serum, and provocation testing. Provocation testing can involve direct exposure to a suspected allergen through inhalation or ingestion."
+        },
+        {
+            "id": "Q30",
+            "category": "Allergy",
+            "question": "What indicates a positive skin allergy test?",
+            "reference_answer": "A positive skin allergy test produces a wheal-and-flare response. The book states that redness or swelling, especially when greater than about 5 mm in diameter, indicates an allergic response."
+        }
+    ]
+}
