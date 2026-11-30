@@ -1,5 +1,4 @@
-"""Tests for retrieval metric calculations; import is intentionally lightweight."""
-import math
+"""Unit tests for the dependency-free ranking metric helper."""
 import unittest
 from evaluate_retrieval import metrics
 
@@ -10,15 +9,19 @@ class RankingMetricsTests(unittest.TestCase):
         self.assertAlmostEqual(result["recall_at_k"],1.0)
         self.assertAlmostEqual(result["mrr"],1.0)
         self.assertAlmostEqual(result["ndcg_at_k"],1.0)
-
-    def test_relevant_item_at_rank_two(self):
+    def test_rank_two(self):
         result=metrics(["x","a"],["a"],2)
         self.assertAlmostEqual(result["mrr"],0.5)
         self.assertAlmostEqual(result["recall_at_k"],1.0)
-
-    def test_duplicate_retrieval_does_not_inflate(self):
+    def test_duplicates(self):
         result=metrics(["a","a","b"],["a"],3)
         self.assertAlmostEqual(result["precision_at_k"],1/3)
+    def test_empty_retrieval(self):
+        result=metrics([],["a"],5)
+        self.assertEqual(result["precision_at_k"],0.0)
+        self.assertEqual(result["mrr"],0.0)
+    def test_no_labels(self):
+        result=metrics(["a"],[],5)
+        self.assertTrue(str(result["recall_at_k"])=="nan")
 
-if __name__=="__main__":
-    unittest.main()
+if __name__=="__main__": unittest.main()
