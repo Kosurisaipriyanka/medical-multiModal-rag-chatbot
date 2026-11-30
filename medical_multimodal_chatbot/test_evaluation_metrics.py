@@ -1,4 +1,5 @@
-"""Dependency-free tests for ranking metric calculations."""
+"""Tests for retrieval metric calculations; import is intentionally lightweight."""
+import math
 import unittest
 from evaluate_retrieval import metrics
 
@@ -19,4 +20,5 @@ class RankingMetricsTests(unittest.TestCase):
         result=metrics(["a","a","b"],["a"],3)
         self.assertAlmostEqual(result["precision_at_k"],1/3)
 
-if __name__=="__main__": unittest.main()
+if __name__=="__main__":
+    unittest.main()
