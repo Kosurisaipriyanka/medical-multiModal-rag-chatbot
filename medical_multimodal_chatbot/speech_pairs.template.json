@@ -1,0 +1,20 @@
+{
+  "description": "Template only. Replace with consented recordings and exact spoken versions of each typed question.",
+  "pairs": [
+    {
+      "id": "P01",
+      "typed_question": "What are the common symptoms of anemia?",
+      "audio_file": "audio/P01.wav"
+    },
+    {
+      "id": "P02",
+      "typed_question": "What are the common symptoms of asthma?",
+      "audio_file": "audio/P02.wav"
+    },
+    {
+      "id": "P03",
+      "typed_question": "What causes high blood pressure?",
+      "audio_file": "audio/P03.wav"
+    }
+  ]
+}
