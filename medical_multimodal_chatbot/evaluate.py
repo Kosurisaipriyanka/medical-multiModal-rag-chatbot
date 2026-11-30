@@ -236,7 +236,7 @@ def precision_at_k(
     precision = (
         len(relevant_retrieved)
         /
-        len(retrieved_set)
+        TOP_K
     )
 
     return precision
@@ -358,16 +358,12 @@ for index, item in enumerate(
         "Generating Before-RAG answer..."
     )
 
+    before_error = ""
     try:
-
-        before_answer = (
-            before_rag_answer(
-                question
-            )
-        )
-
-        before_success = True
-
+        before_answer = before_rag_answer(question)
+        before_success = bool(before_answer and before_answer.strip() and before_answer.strip() != "No answer generated.")
+        if not before_success:
+            before_error = "Model returned an empty answer."
     except Exception as e:
 
         print(
@@ -377,7 +373,7 @@ for index, item in enumerate(
         print(e)
 
         before_answer = ""
-
+        before_error = str(e)
         before_success = False
 
 
@@ -390,16 +386,12 @@ for index, item in enumerate(
         "Generating After-RAG answer..."
     )
 
+    after_error = ""
     try:
-
-        after_answer = (
-            after_rag_answer(
-                question
-            )
-        )
-
-        after_success = True
-
+        after_answer = after_rag_answer(question)
+        after_success = bool(after_answer and after_answer.strip() and after_answer.strip() != "I could not generate an answer.")
+        if not after_success:
+            after_error = "Model returned an empty answer."
     except Exception as e:
 
         print(
@@ -409,7 +401,7 @@ for index, item in enumerate(
         print(e)
 
         after_answer = ""
-
+        after_error = str(e)
         after_success = False
 
 
@@ -642,8 +634,14 @@ for index, item in enumerate(
         "before_success":
             before_success,
 
+        "before_error":
+            before_error,
+
         "after_success":
             after_success,
+
+        "after_error":
+            after_error,
 
         "before_semantic_similarity":
             before_similarity,
