@@ -1,5 +1,4 @@
-# Install in a Python virtual environment
-# Python 3.10 or 3.11 is recommended for compatibility with Whisper/Piper.
+# Suggested direct dependencies; confirm compatibility in a fresh Python 3.10/3.11 environment.
 gradio
 python-dotenv
 groq
@@ -13,3 +12,4 @@ pypdf
 openai-whisper
 piper-tts
 Pillow
+jiwer

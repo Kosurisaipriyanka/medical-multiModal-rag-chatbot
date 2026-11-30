@@ -1,135 +1,134 @@
 # Medical Multimodal RAG Chatbot
 
-A Python and Gradio prototype for exploring medical information through text, voice, and image inputs. The application combines local medical-document retrieval with a Groq-hosted Qwen model, patient-context collection, Whisper speech-to-text, and Piper text-to-speech.
+An educational research prototype for exploring medical information using text, speech, and image prompts. It uses a Groq-hosted Qwen model, a local ChromaDB medical-document collection, Sentence Transformers embeddings, Whisper speech recognition, and Piper speech output.
 
-> Safety note: This is an educational/research prototype, not a medical device, diagnostic system, or clinically validated triage tool. It must not replace advice from a qualified healthcare professional. The emergency keyword rules are limited and must not be relied on to rule out an emergency.
+> **Safety:** This project is not a medical device and is not validated for diagnosis, triage, emergency detection, or treatment recommendations. It must not replace qualified medical care. The keyword-based emergency checks are limited and may miss paraphrases or negation.
 
-## Current implementation (based on repository code)
+## Current capabilities and important boundaries
 
-- **User interface:** Gradio.
-- **LLM:** Groq API using the Qwen model identifier configured in medical_multimodal_chatbot/app.py.
-- **Medical retrieval:** ChromaDB persistent collection named medical_documents.
-- **Embeddings:** Sentence Transformers with all-MiniLM-L6-v2.
-- **Document ingestion:** PDF text extraction with pypdf; word-based chunks of 350 words with 70-word overlap; source and chunk metadata are stored.
-- **Voice input:** OpenAI Whisper model base for speech-to-text.
-- **Voice output:** Piper using the en_US-lessac-medium voice model.
-- **Patient context:** Rule/regex-based extraction and a two-stage symptom/background questionnaire.
-- **Safety check:** A keyword-based red-flag check runs on the combined text/transcribed voice message before the questionnaire and RAG flow.
-- **Evaluation scripts:** Before-RAG and after-RAG answer generation, retrieval metrics, and CSV output are included.
-- **Additional retrieval experiments:** A separate BM25 + dense hybrid retrieval module and a cross-encoder reranker are present. The current Gradio app's retrieve_context() function still uses a direct dense ChromaDB query; it does not call those separate hybrid/reranking modules.
+- Gradio user interface for text, voice, and image inputs.
+- PDF text extraction and chunk indexing in ChromaDB.
+- Dense retrieval in the existing interactive app.
+- Whisper speech-to-text and Piper text-to-speech.
+- Patient-context collection using rules and regular expressions.
+- Groq/Qwen response generation.
+- Research utilities for dense, BM25, hybrid, and hybrid-plus-reranker retrieval experiments.
+- Separate scripts for paired speech experiments and no-RAG/RAG response comparisons.
 
-## Repository structure
+**Implementation boundary:** The interactive application's original answer path is not automatically a full image-retrieval RAG system. Image content is passed to the model as multimodal input; images are not indexed and retrieved from a visual knowledge base. The emergency check is keyword based and not clinically validated. The research scripts must be run locally against the same corpus and model settings before their output can be reported.
 
-    medical-multiModal-rag-chatbot/
-    ├── README.md
-    └── medical_multimodal_chatbot/
-        ├── app.py
-        ├── ingest.py
-        ├── hybrid_retrieval.py
-        ├── reranker.py
-        ├── questionnaire.py
-        ├── evaluate.py
-        ├── before_rag.py
-        ├── before_rag_answer.py
-        ├── after_rag.py
-        ├── after_rag_answer.py
-        ├── add_relevant_chunks.py
-        ├── evaluation_dataset.json
-        ├── evaluation_dataset_with_chunks.json
-        ├── evaluation_results.csv
-        ├── evaluation_results.json
-        ├── medical_docs/
-        └── guide/
+## Repository layout
 
-Generated local files such as the ChromaDB database, virtual environment, .env file, Gradio cache, and generated WAV responses should remain out of Git.
+Key files are under `medical_multimodal_chatbot/`:
+
+- `app.py`: Gradio application.
+- `ingest.py`: medical PDF ingestion into local ChromaDB.
+- `retrieval_engine.py`: lazy retrieval engine for research runs.
+- `evaluate_retrieval.py`: dense/BM25/hybrid/reranking retrieval ablation.
+- `evaluate_speech.py`: paired typed/spoken question experiment.
+- `evaluate_answers.py`: no-retrieval versus retrieval-grounded generation.
+- `RESEARCH_EXPERIMENT_PROTOCOL.md`: methodology, review rubric, metrics, limitations.
+- `evaluation_dataset.json`: reference questions and answers.
+- `evaluation_dataset_with_chunks.json`: candidate chunk labels; these must be human-reviewed before research claims.
+- `speech_pairs.template.json`: template for locally recorded audio pairs.
 
 ## Setup (Windows PowerShell)
 
-1. Install Python.
-2. Clone the repository:
+Use Python 3.10 or 3.11 in a fresh virtual environment.
 
-       git clone https://github.com/Kosurisaipriyanka/medical-multiModal-rag-chatbot.git
-       cd medical-multiModal-rag-chatbot
-       cd medical_multimodal_chatbot
+```powershell
+git clone https://github.com/Kosurisaipriyanka/medical-multiModal-rag-chatbot.git
+cd medical-multiModal-rag-chatbot
+cd medical_multimodal_chatbot
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-3. Create and activate a virtual environment:
+Install FFmpeg separately and make sure it is available on PATH for Whisper. Create `.env` in this directory:
 
-       py -m venv venv
-       .\venv\Scripts\Activate.ps1
+```env
+GROQ_API_KEY=replace_with_your_key
+GROQ_MODEL=qwen/qwen3.6-27b
+```
 
-4. Install dependencies. The repository's current requirements.txt is empty and must be completed from the actual working environment before a fresh installation can be considered reproducible.
+Never commit `.env`, API keys, patient information, or private recordings.
 
-   Likely direct dependencies based on the Python imports include:
-   - gradio
-   - openai-whisper (Whisper may also require PyTorch and FFmpeg)
-   - chromadb
-   - python-dotenv
-   - groq
-   - sentence-transformers
-   - piper-tts
-   - pypdf
-   - rank-bm25
-   - pandas
-   - numpy
-   - scikit-learn
+## Build the local document index
 
-   Install compatible, tested versions rather than assuming the latest versions work together. FFmpeg may also be required by Whisper.
+Place permitted medical PDF files in `medical_docs/`, then run:
 
-5. Create a .env file in the medical_multimodal_chatbot directory:
+```powershell
+python ingest.py
+```
 
-       GROQ_API_KEY=your_groq_api_key_here
+The local `chroma_db/` directory is generated on your machine and is not included in Git. Rebuild it from the same source PDF and ingestion settings for repeatable experiments.
 
-   Never commit this file or share the key. The application reads GROQ_API_KEY from the environment.
+## Run the application
 
-6. Ensure the Piper model files are available in the application directory. The repository currently contains en_US-lessac-medium.onnx and its JSON configuration.
-7. Put permitted medical PDF source files in medical_docs/.
-8. Build the local ChromaDB collection:
+```powershell
+python test_groq_connection.py
+python app.py
+```
 
-       python ingest.py
+Open the local Gradio URL printed in the terminal.
 
-   This creates or updates the local chroma_db/ directory. That database is intentionally not committed; rebuild it locally from the source documents.
+## Research experiments
 
-9. Start the application:
+Run all commands from `medical_multimodal_chatbot/` after ingesting documents.
 
-       python app.py
+### 1. Retrieval ablation
 
-   Open the local Gradio URL printed in the terminal (previously http://127.0.0.1:7860).
+```powershell
+python evaluate_retrieval.py --dataset evaluation_dataset_with_chunks.json --allow-provisional-labels
+```
 
-## Evaluation scripts
+This compares dense semantic retrieval, BM25, weighted hybrid, and hybrid plus cross-encoder reranking. It writes `retrieval_experiment_results.csv` with Precision@K, Recall@K, F1@K, MRR, and nDCG@K.
 
-The repository contains a 30-question evaluation dataset with reference answers and relevant chunk IDs, plus an evaluation script:
+**Important:** `--allow-provisional-labels` is for exploratory debugging only. The existing candidate labels were generated automatically and are not validated ground truth. Before reporting results, manually inspect the retrieved passages in the source PDF, correct the chunk IDs, and record the dataset label status as human verified. Do not present provisional-label results as validated research findings.
 
-       python evaluate.py
+### 2. Typed-versus-spoken experiment
 
-The script attempts a before-RAG/after-RAG answer comparison, computes embedding-based semantic similarity, and computes Precision@5, Recall@5, and F1@5 from retrieved chunk IDs. It writes evaluation_results.csv.
+1. Copy `speech_pairs.template.json` to `speech_pairs.json`.
+2. Record audio for each question using consenting speakers, keeping the spoken wording aligned with the typed wording.
+3. Save audio locally under the paths in the JSON file. Do not upload patient recordings or identifiable data.
+4. Run:
 
-**Current evaluation caveat:** The committed CSV currently shows before_success=False and after_success=False for the displayed questions, with empty generated answers and empty semantic similarity values. Therefore, these stored results do not demonstrate a successful before-vs-after answer-quality evaluation. Re-run after resolving generation failures and inspect every row.
+```powershell
+python evaluate_speech.py --dataset speech_pairs.json
+```
 
-The retrieval metric implementation also needs review before its numbers are treated as final. It calculates precision using unique retrieved IDs, and the evaluation script's retrieval path is dense ChromaDB search rather than the separate hybrid/reranker implementation. Validate relevant chunk IDs against the exact indexed corpus and keep the evaluation corpus/version fixed.
+The output `speech_error_propagation_results.csv` includes Whisper transcripts, WER, and retrieval-list overlap/Jaccard. WER uses the typed question as the reference transcript; manually review transcripts and medical-term errors before publication. Include more paired utterances and speakers than the small template.
 
-## Known development gaps
+### 3. No-RAG versus RAG answer generation
 
-These are technical follow-ups, not claims that the features are already complete:
+```powershell
+python evaluate_answers.py --dataset evaluation_dataset.json
+```
 
-1. Populate and test requirements.txt with pinned compatible dependency versions.
-2. Fix and rerun the evaluation so both generation paths succeed; verify the saved CSV contains real answers and non-empty similarity scores.
-3. Validate the evaluation dataset's relevance labels and chunk IDs against a freshly built, versioned ChromaDB collection.
-4. Make evaluation compare the intended retrieval configurations (dense, BM25, hybrid, and reranked) under the same queries and corpus, if those are the experiments being tested.
-5. Connect hybrid_retrieval.py and reranker.py to the application only after they are tested and their ranking behavior is validated.
-6. Improve patient-context extraction and questionnaire handling; current extraction is largely keyword/regex based and does not reliably understand negation or all medication/allergy answers.
-7. Strengthen emergency checks. The current keyword detector can miss paraphrases and negated statements; keyword matching alone is not sufficient for clinical triage.
-8. Verify the image pathway with the exact configured Groq model and supported image format. An image input path is present in code, but clinical image understanding has not been independently validated.
-9. Add automated tests for retrieval, patient-state isolation/reset, emergency warning behavior, voice transcription failures, image handling, and API failures.
-10. Record dependency versions, model identifiers, source-document versions, and evaluation configuration so tests can be repeated.
+This uses the configured Groq model and saves `answer_generation_results.csv`. It logs API errors rather than silently treating failures as answers. Embedding similarity is only a rough text-similarity proxy; it does not establish factual accuracy or evidence support. Have reviewers score answer support using the rubric in the protocol.
 
-## Security and data handling
+### 4. Unit tests
 
-- Keep API keys in .env; never commit secrets.
-- Do not use identifiable patient records for development or evaluation.
-- Do not store sensitive conversation logs unless necessary and appropriately protected.
-- Only use medical documents that you are permitted to process and redistribute.
-- The local ChromaDB database is generated from source documents and should be rebuilt locally.
+```powershell
+python -m unittest test_evaluation_metrics.py
+```
 
-## Current status
+## Paper methodology and reporting
 
-The repository contains the main application, ingestion, retrieval, voice, questionnaire, and evaluation code. Presence of code does not mean each feature has been independently tested or clinically validated. Review the Known development gaps before relying on the application or reporting evaluation results.
+Recommended main research angle: **From Speech to Evidence: Measuring Cross-Modal Error Propagation in a Medical Retrieval-Augmented Chatbot.**
+
+Measure whether Whisper recognition errors change retrieval results for the same typed and spoken question. Separately compare retrieval strategies and inspect whether retrieved evidence supports generated answer claims. Document versions, model IDs, corpus checksum, question set, settings, sample counts, missing data, and failures.
+
+Do not invent metrics, claim a retrieval strategy is superior before results support it, or claim clinical validation. A literature search cannot guarantee that no similar paper exists; make novelty claims only after a systematic search of relevant scholarly databases.
+
+## Reproducibility and limitations
+
+- Requirements list direct Python dependencies but have not been runtime-validated across all Windows machines. Resolve installation conflicts in a fresh environment before freezing versions for publication.
+- Whisper requires FFmpeg; hardware acceleration is optional and CPU inference may be slow.
+- The cross-encoder downloads model weights on first use.
+- The Groq API requires internet access and a valid key.
+- The interactive app and the experimental scripts have separate execution paths; validate each independently.
+- Medical PDF license/permission must be checked before redistribution or publication.
+- Use only public, licensed, synthetic, or properly de-identified material with appropriate permission.
