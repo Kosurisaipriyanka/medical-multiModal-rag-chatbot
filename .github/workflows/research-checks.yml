@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  syntax-and-metric-tests:
+  checks:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -18,9 +18,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile research utilities
-        run: |
-          python -m py_compile retrieval_engine.py evaluate_retrieval.py evaluate_speech.py evaluate_answers.py research_config.py test_evaluation_metrics.py
-      - name: Install lightweight metric dependencies
-        run: python -m pip install rank-bm25 sentence-transformers chromadb
-      - name: Run ranking metric tests
-        run: python -m unittest test_evaluation_metrics.py
+        run: python -m py_compile retrieval_engine.py evaluate_retrieval.py evaluate_speech.py evaluate_answers.py research_config.py test_evaluation_metrics.py test_research_assets.py
+      - name: Install test dependencies
+        run: python -m pip install rank-bm25
+      - name: Run unit tests
+        run: python -m unittest test_evaluation_metrics.py test_research_assets.py
