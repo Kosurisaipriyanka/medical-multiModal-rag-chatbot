@@ -66,6 +66,7 @@ data = collection.get(
 
 documents = data["documents"]
 metadatas = data["metadatas"]
+chunk_ids = data["ids"]
 
 print(
     "Documents loaded:",
@@ -161,6 +162,7 @@ def semantic_search(query, top_k=SEMANTIC_TOP_K):
     ):
 
         semantic_results.append({
+            "id": results["ids"][0][i],
             "document": results["documents"][0][i],
             "metadata": results["metadatas"][0][i],
             "distance": results["distances"][0][i]
@@ -192,6 +194,7 @@ def bm25_search(query, top_k=BM25_TOP_K):
     for index in ranked_indices:
 
         bm25_results.append({
+            "id": chunk_ids[index],
             "document": documents[index],
             "metadata": metadatas[index],
             "bm25_score": float(scores[index])
@@ -309,13 +312,7 @@ def hybrid_search(
         normalized_semantic
     ):
 
-        chunk_id = (
-            result["metadata"]["source"]
-            + "_"
-            + str(
-                result["metadata"]["chunk"]
-            )
-        )
+        chunk_id = result["id"]
 
         combined[chunk_id] = {
 
@@ -334,13 +331,7 @@ def hybrid_search(
 
     for result in bm25_results:
 
-        chunk_id = (
-            result["metadata"]["source"]
-            + "_"
-            + str(
-                result["metadata"]["chunk"]
-            )
-        )
+        chunk_id = result["id"]
 
         if chunk_id not in combined:
 
