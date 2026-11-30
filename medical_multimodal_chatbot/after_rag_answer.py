@@ -417,11 +417,6 @@ Do not provide a definitive diagnosis.
             }
 
         ],
-
-        reasoning_effort="none",
-
-        reasoning_format="hidden",
-
         # SAME AS BEFORE-RAG
         temperature=TEMPERATURE,
 
