@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer, CrossEncoder
+
 
 def tokenize(text: str) -> list[str]:
     return re.findall(r"\b\w+\b", text.lower())
@@ -22,7 +22,8 @@ class RetrievalEngine:
         if abs(semantic_weight + bm25_weight - 1.0) > 1e-8:
             raise ValueError("semantic_weight and bm25_weight must sum to 1.")
         self.collection = collection
-        self.encoder = SentenceTransformer(embedding_model_name)
+        self.embedding_model_name = embedding_model_name
+        self.encoder = None
         self.semantic_weight, self.bm25_weight = semantic_weight, bm25_weight
         data = collection.get(include=["documents", "metadatas"])
         self.ids, self.documents = data["ids"], data["documents"] or []
@@ -70,7 +71,9 @@ class RetrievalEngine:
         if strategy=="hybrid": return self._hybrid(query,top_k)
         if strategy=="hybrid_rerank":
             candidates=self._hybrid(query,min(max(top_k*3,10),len(self.ids)))
-            if self._reranker is None: self._reranker=CrossEncoder(self.reranker_name)
+            if self._reranker is None:
+                from sentence_transformers import CrossEncoder
+                self._reranker=CrossEncoder(self.reranker_name)
             scores=self._reranker.predict([[query,x["document"]] for x in candidates])
             rows=[{**x,"reranker_score":float(s)} for x,s in zip(candidates,scores)]
             return sorted(rows,key=lambda x:x["reranker_score"],reverse=True)[:top_k]
