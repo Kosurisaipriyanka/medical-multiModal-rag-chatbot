@@ -5,7 +5,7 @@ Ground-truth relevance labels must be human-reviewed before publication.
 import argparse, csv, json, math, sys
 from pathlib import Path
 import chromadb
-from retrieval_engine import RetrievalEngine
+
 
 def metrics(ranked, relevant, k):
     relevant=set(relevant); seen=set(); ordered=[]
@@ -39,6 +39,7 @@ def main():
     if label_status!="human_verified" and not a.allow_provisional_labels:
         raise SystemExit("Labels are unverified. Review them manually, or pass --allow-provisional-labels for exploratory results only.")
     collection=chromadb.PersistentClient(path=a.chroma).get_collection(name=a.collection)
+    from retrieval_engine import RetrievalEngine
     engine=RetrievalEngine(collection)
     valid_ids=set(collection.get(include=[])["ids"]); output=[]
     for i,row in enumerate(rows,1):
