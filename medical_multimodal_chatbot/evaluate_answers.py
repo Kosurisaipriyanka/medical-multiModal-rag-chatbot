@@ -1,77 +1,179 @@
-"""Run the paired no-retrieval vs dense-RAG generation evaluation.
+"""Generate Qwen answers using each of the five retrieval methods.
 
-Requires GROQ_API_KEY in .env. Retrieval-only metrics are in evaluate_retrieval.py.
+The script creates per-question answers and per-method CSV files. It does not
+claim that embedding similarity is factual correctness; answer quality requires
+human review with a documented rubric.
+
+Example:
+  python evaluate_answers.py --method all
 """
-import argparse, csv, json
-from pathlib import Path
-from dotenv import load_dotenv
+from __future__ import annotations
+
+import argparse
+import csv
+import json
 import os
-from groq import Groq
+from pathlib import Path
+
 import chromadb
-from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
+from dotenv import load_dotenv
+from groq import Groq
+from sentence_transformers import SentenceTransformer, util
+
+from retrieval_engine import RetrievalEngine, STRATEGIES
 
 load_dotenv()
 
+
+def write_csv(path: Path, rows: list[dict]):
+    if not rows:
+        return
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def main():
-    p=argparse.ArgumentParser()
-    p.add_argument("--dataset",default="evaluation_dataset.json")
-    p.add_argument("--chroma",default="chroma_db")
-    p.add_argument("--collection",default="medical_documents")
-    p.add_argument("--output",default="answer_generation_results.csv")
-    p.add_argument("--model",default=os.getenv("GROQ_MODEL","qwen/qwen3.6-27b"))
-    p.add_argument("--top-k",type=int,default=5)
-    a=p.parse_args()
-    key=os.getenv("GROQ_API_KEY")
-    if not key: raise SystemExit("GROQ_API_KEY missing from .env.")
-    data=json.loads(Path(a.dataset).read_text(encoding="utf-8"))
-    questions=data.get("questions",[])
-    if not questions: raise SystemExit("Dataset has no questions.")
-    client=Groq(api_key=key)
-    db=chromadb.PersistentClient(path=a.chroma).get_collection(name=a.collection)
-    encoder=SentenceTransformer("all-MiniLM-L6-v2")
-    def generate(question,context=None):
-        system=("You provide general medical information, not diagnosis. Do not assert that a person has a disease. "
-                "When evidence is missing, say so and recommend qualified medical care when appropriate.")
-        prompt=question if context is None else ("Use only relevant information in these passages. "
-                "State when the passages do not answer the question.\n\n"+context+"\n\nQuestion: "+question)
-        response=client.chat.completions.create(model=a.model,messages=[
-            {"role":"system","content":system},{"role":"user","content":prompt}],
-            temperature=0.2,max_completion_tokens=1024)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", default="evaluation_dataset.json")
+    parser.add_argument("--chroma", default="chroma_db")
+    parser.add_argument("--collection", default="medical_documents")
+    parser.add_argument("--output-dir", default="research_results/answers")
+    parser.add_argument("--model", default=os.getenv("GROQ_MODEL", "qwen/qwen3.6-27b"))
+    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--method", choices=("all",) + STRATEGIES, default="all")
+    parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument("--include-no-rag", action="store_true")
+    args = parser.parse_args()
+    if args.top_k < 1:
+        parser.error("--top-k must be positive")
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise SystemExit("GROQ_API_KEY is missing. Add it to .env; never commit .env.")
+
+    dataset = json.loads(Path(args.dataset).read_text(encoding="utf-8"))
+    questions = dataset.get("questions", [])
+    if not questions:
+        raise SystemExit("Dataset has no questions.")
+
+    chroma = chromadb.PersistentClient(path=args.chroma).get_collection(name=args.collection)
+    engine = RetrievalEngine(chroma)
+    groq_client = Groq(api_key=api_key)
+    methods = STRATEGIES if args.method == "all" else (args.method,)
+
+    # Used only as an optional lexical-semantic similarity proxy, not a correctness metric.
+    similarity_model = SentenceTransformer("all-MiniLM-L6-v2")
+
+    def generate(question: str, context: str | None) -> str:
+        system = (
+            "You provide general medical information, not diagnosis or treatment instructions. "
+            "Use only the supplied evidence when evidence is supplied. Distinguish general information "
+            "from patient-specific advice. If evidence is insufficient or conflicting, say so. "
+            "Do not invent facts, dosages, interactions, or citations. Encourage a qualified healthcare "
+            "professional for personal medical decisions."
+        )
+        if context is None:
+            user_prompt = question
+        else:
+            user_prompt = (
+                "Answer the question using only the evidence passages below. Cite passages using "
+                "their bracketed passage numbers, and clearly state when the evidence does not answer "
+                "the question. Do not treat a missing statement as proof that something is false.\n\n"
+                f"{context}\n\nQuestion: {question}"
+            )
+        response = groq_client.chat.completions.create(
+            model=args.model,
+            messages=[{"role": "system", "content": system},
+                      {"role": "user", "content": user_prompt}],
+            temperature=args.temperature,
+            max_completion_tokens=args.max_tokens,
+        )
         return (response.choices[0].message.content or "").strip()
-    out=[]
-    for i,row in enumerate(questions,1):
-        q=row["question"]; rec={"question_id":row.get("id",f"Q{i:02d}"),"question":q}
-        try:
-            before=generate(q); rec["no_rag_answer"]=before; rec["no_rag_error"]=""
-        except Exception as exc:
-            before=""; rec["no_rag_answer"]=""; rec["no_rag_error"]=f"{type(exc).__name__}: {exc}"
-        try:
-            qvec=encoder.encode(q).tolist()
-            found=db.query(query_embeddings=[qvec],n_results=a.top_k,include=["documents","metadatas"])
-            docs=found["documents"][0] or []; metas=found["metadatas"][0] or []
-            context="\n\n---\n\n".join(
-                f"Source: {(m or {}).get('source','unknown')}\n{d}" for d,m in zip(docs,metas))
-            after=generate(q,context); rec["rag_answer"]=after; rec["rag_error"]=""
-            rec["retrieved_count"]=len(docs)
-            rec["retrieved_sources"]=" | ".join((m or {}).get("source","unknown") for m in metas)
-        except Exception as exc:
-            after=""; rec["rag_answer"]=""; rec["rag_error"]=f"{type(exc).__name__}: {exc}"
-            rec["retrieved_count"]=0; rec["retrieved_sources"]=""
-        try:
-            ref=row.get("reference_answer","")
-            if before and ref:
-                rec["no_rag_embedding_similarity"]=float(cosine_similarity(encoder.encode([before]),encoder.encode([ref]))[0][0])
-            else: rec["no_rag_embedding_similarity"]=None
-            if after and ref:
-                rec["rag_embedding_similarity"]=float(cosine_similarity(encoder.encode([after]),encoder.encode([ref]))[0][0])
-            else: rec["rag_embedding_similarity"]=None
-        except Exception as exc:
-            rec["similarity_error"]=f"{type(exc).__name__}: {exc}"
-        out.append(rec)
-        print(f"{i}/{len(questions)} {rec['question_id']} no_rag={bool(rec['no_rag_answer'])} rag={bool(rec['rag_answer'])}")
-    with open(a.output,"w",newline="",encoding="utf-8") as f:
-        writer=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for r in out for k in r)))
-        writer.writeheader(); writer.writerows(out)
-    print(f"Saved {len(out)} rows to {a.output}. Similarity is a proxy, not human factuality evaluation.")
-if __name__=="__main__": main()
+
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    all_rows = []
+    method_rows = {method: [] for method in methods}
+    no_rag_rows = []
+
+    for index, item in enumerate(questions, start=1):
+        qid = str(item.get("id", f"Q{index:03d}"))
+        question = item.get("question", "").strip()
+        if not question:
+            continue
+        reference = item.get("reference_answer", "")
+        print(f"[{index}/{len(questions)}] {qid}")
+
+        if args.include_no_rag:
+            try:
+                answer = generate(question, None)
+                no_rag_rows.append({"question_id": qid, "question": question,
+                                    "no_rag_answer": answer, "error": ""})
+            except Exception as exc:
+                no_rag_rows.append({"question_id": qid, "question": question,
+                                    "no_rag_answer": "",
+                                    "error": f"{type(exc).__name__}: {exc}"})
+
+        for method in methods:
+            record = {
+                "question_id": qid,
+                "category": item.get("category", ""),
+                "question": question,
+                "method": method,
+                "model": args.model,
+                "temperature": args.temperature,
+                "top_k": args.top_k,
+                "reference_answer": reference,
+            }
+            try:
+                retrieved = engine.search(question, strategy=method, top_k=args.top_k)
+                passages = []
+                for rank, chunk in enumerate(retrieved, start=1):
+                    source = (chunk.get("metadata") or {}).get("source", "unknown")
+                    passages.append(f"[{rank}] Source: {source}\n{chunk['document']}")
+                context = "\n\n---\n\n".join(passages)
+                answer = generate(question, context)
+                record.update({
+                    "answer": answer,
+                    "retrieved_ids": " | ".join(chunk["id"] for chunk in retrieved),
+                    "retrieved_sources": " | ".join(
+                        (chunk.get("metadata") or {}).get("source", "unknown")
+                        for chunk in retrieved
+                    ),
+                    "retrieval_error": "",
+                    "generation_error": "",
+                })
+                if answer and reference:
+                    emb = similarity_model.encode([answer, reference], convert_to_tensor=True)
+                    record["embedding_similarity_proxy"] = float(util.cos_sim(emb[0], emb[1]).item())
+                else:
+                    record["embedding_similarity_proxy"] = ""
+            except Exception as exc:
+                record.update({
+                    "answer": "",
+                    "retrieved_ids": "",
+                    "retrieved_sources": "",
+                    "retrieval_error": f"{type(exc).__name__}: {exc}",
+                    "generation_error": "",
+                    "embedding_similarity_proxy": "",
+                })
+            method_rows[method].append(record)
+            all_rows.append(record)
+            print(f"  {method}: answer={'yes' if record['answer'] else 'no'}")
+
+    for method, rows in method_rows.items():
+        write_csv(output_dir / f"{method}_answer_results.csv", rows)
+    write_csv(output_dir / "all_methods_answer_results.csv", all_rows)
+    if no_rag_rows:
+        write_csv(output_dir / "no_rag_baseline_answers.csv", no_rag_rows)
+
+    print(f"Saved answer outputs to {output_dir.resolve()}")
+    print("Embedding similarity is only a text-similarity proxy. It is not medical correctness or faithfulness.")
+    print("Human reviewers must score answer correctness, evidence support, relevance and unsupported claims.")
+
+
+if __name__ == "__main__":
+    main()
