@@ -13,3 +13,5 @@ openai-whisper
 piper-tts
 Pillow
 jiwer
+
+# Research reranking dependency (CrossEncoder is provided by sentence-transformers).
