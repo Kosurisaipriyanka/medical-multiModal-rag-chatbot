@@ -1,6 +1,6 @@
 """Unit tests for the dependency-free ranking metric helper."""
 import unittest
-from evaluate_retrieval import metrics
+from evaluate_retrieval import ranking_metrics as metrics
 
 class RankingMetricsTests(unittest.TestCase):
     def test_perfect_ranking(self):

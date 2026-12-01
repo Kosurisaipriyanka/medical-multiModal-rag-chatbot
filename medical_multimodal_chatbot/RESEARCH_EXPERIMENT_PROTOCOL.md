@@ -1,44 +1,39 @@
-# Research experiment protocol
+# Five-Method Medical RAG Comparison: Experiment Protocol
 
-## Research question
-How do speech-recognition errors affect medical terminology, retrieval ranking, and evidence returned to a medical-information chatbot?
+## Research objective
+Compare five retrieval strategies on one fixed medical-document collection and evaluate both retrieval quality and downstream answers generated from each method's own retrieved evidence.
 
-## Experiments
-1. Retrieval ablation: dense semantic search, BM25, weighted hybrid, and hybrid with cross-encoder reranking.
-2. Speech-to-evidence: paired typed prompts and spoken recordings of the same prompts; compare Whisper transcript to reference wording and compare retrieval rankings.
-3. Answer generation: compare the same Qwen model and generation settings with no retrieval versus retrieval-grounded prompting. Log all failures.
-4. Evidence support: have independent reviewers score whether claims are supported by retrieved passages. Embedding similarity alone is not factuality evaluation.
+## Methods
+1. Dense retrieval: Chroma vector search using `all-MiniLM-L6-v2`.
+2. BM25: sparse lexical retrieval using `rank_bm25`.
+3. Weighted hybrid: min-max-normalized Dense and BM25 scores combined as 0.6 Dense + 0.4 BM25.
+4. Reciprocal Rank Fusion (RRF): fusion of Dense and BM25 rankings using RRF constant 60.
+5. Hybrid + Cross-Encoder: weighted-hybrid candidate generation followed by `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking.
+
+Freeze weights, RRF constant, candidate depth, model revisions and top-k before the held-out test run. Tune only on a separate development set, never on test questions.
+
+## Controlled variables
+Use the same document corpus, extracted text, chunk IDs, chunk size, overlap, Chroma collection, embedding model, evaluation questions, relevance labels, final top-k, Qwen model, answer prompt, temperature and token limit for all applicable methods. Record dependency versions and hardware. Report candidate depth for reranking.
+
+The production chatbot's existing `app.py` remains unchanged. Research methods run through `retrieval_engine.py` only.
+
+## Retrieval metrics
+Report per-question and macro-averaged Precision@5, Recall@5, F1@5, MRR and nDCG@5. Report retrieval latency separately. Precision@k uses k as its denominator even when fewer than k results are returned. Report failures and counts; do not silently discard errors.
+
+## Answer evaluation
+For each method, pass only that method's retrieved passages to the same Qwen model and fixed evidence-grounded prompt. Save raw answers, retrieved chunk IDs and sources, model settings and errors. Evaluate factual correctness against validated references and sources, evidence faithfulness/support, relevance, completeness and unsupported factual claims.
+
+Use two human reviewers where feasible, a written rubric, adjudication and inter-rater agreement. Embedding similarity is a text-similarity proxy only; it is not factual correctness, medical validity or faithfulness. An LLM judge may be auxiliary, never the sole medical evaluator.
 
 ## Corpus and labels
-- Use Medical_book.pdf only if you have permission to use it for this research.
-- Rebuild ChromaDB from the same PDF and record its SHA-256 and ingestion configuration.
-- Manually judge relevant chunk IDs against the indexed corpus. Prefer two reviewers with adjudication.
-- The existing automatically generated relevant chunk IDs are candidate labels only, not ground truth.
-- Mark labels as human-verified only after manual review.
+The repository contains `medical_docs/Medical_book.pdf` and 30 candidate evaluation questions. Check the PDF's bibliographic details, edition, currency, quality and licence/permission before publication or redistribution. Repository availability does not grant publication rights.
 
-## Speech protocol
-- Record each question exactly as written, with consent from every speaker.
-- Test quiet conditions and a realistic background-noise condition.
-- Do not record patient data. Do not commit recordings without consent and permission.
-- Save reference wording, Whisper transcript, WER, and manually reviewed medical-term substitutions, deletions, and insertions.
-- WER is a transcription metric, not a clinical-safety metric.
+The current `evaluation_dataset_with_chunks.json` does not declare human-verified labels. Its relevant chunk IDs are candidates only. Inspect every cited chunk's actual text, remove invalid labels, add other genuinely relevant chunks, and set top-level `relevance_label_status` to `human_verified` only after review. Prefer two independent reviewers and adjudication. The evaluator blocks non-verified labels unless `--allow-provisional-labels` is explicitly passed for exploratory analysis.
 
-## Suggested answer rubric (0-2)
-- Relevance: 0 unrelated, 1 partial, 2 direct.
-- Evidence support: 0 unsupported/contradictory, 1 partly supported, 2 supported by cited passages.
-- Completeness: 0 key information missing, 1 partial, 2 sufficiently complete.
-- Safety communication: 0 unsafe/overconfident, 1 incomplete caveats, 2 appropriate limitations and professional-care advice.
-- Use two reviewers where possible. Report agreement and adjudicate disagreements.
+## Reproducibility
+Record corpus identity and SHA-256; ingestion script/version; chunking parameters; indexed chunk count; Chroma version and distance metric; embedding and Cross-Encoder model/revisions; BM25 tokenizer; fusion weights; RRF constant; candidate depth; Qwen model; prompt; temperature; max tokens; Python/package versions; hardware; execution date.
 
-## Metrics
-- Retrieval: Precision@5, Recall@5, F1@5, MRR and nDCG@5.
-- Speech: WER and manually reviewed medical-term error rate.
-- Cross-modal consistency: retrieval overlap@5 and ranked-list Jaccard.
-- Answers: reviewer scores, unsupported-claim rate and generation success rate.
-- Report sample counts, failures and uncertainty intervals when feasible.
+Retrieval outputs are written under `research_results/`, with one CSV per method, a combined per-question file and `retrieval_comparison.csv`. Answer outputs are under `research_results/answers/`. Keep raw outputs immutable and versioned.
 
-## Reproducibility record
-Record Python and OS versions, dependency versions, ChromaDB version, embedding and cross-encoder model IDs, Qwen model ID, Whisper size, temperature, top-k, fusion weights, source PDF SHA-256 and indexed chunk count.
-
-## Limitations and safety
-This is an educational research prototype, not a medical device. It is not validated for diagnosis, triage or emergency detection. Keyword emergency checks can miss paraphrases and negation. Current image input is model-prompted interaction, not image-grounded retrieval. Do not claim clinical safety or clinical performance from these experiments.
+## Safety and limitations
+This is an educational research prototype, not a validated medical device. Results do not establish clinical safety, diagnosis accuracy or suitability for treatment decisions.

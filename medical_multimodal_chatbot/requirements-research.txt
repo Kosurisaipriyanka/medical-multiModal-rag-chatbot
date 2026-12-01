@@ -1,0 +1,6 @@
+# Optional research dependencies; install with requirements.txt if needed.
+sentence-transformers
+rank-bm25
+chromadb
+groq
+python-dotenv
